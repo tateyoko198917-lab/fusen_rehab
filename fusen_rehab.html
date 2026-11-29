@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>ふうせんリハ v1.9</title>
-<!-- ふうせんリハ バージョン 1.9 (2026-11-28) 外部通信なし(映像は端末内のみで処理) / 鏡モード + タッチモード / たまに違う音 -->
+<title>ふうせんリハ v2.0</title>
+<!-- ふうせんリハ バージョン 2.0 (2026-11-29) 外部通信なし(映像は端末内のみで処理) / 鏡モード + タッチモード / たまに違う音 -->
 <style>
   html,body{margin:0;height:100%;background:#111;font-family:sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
   canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -30,6 +30,9 @@
   #clear h2{font-size:64px;margin:0}
   #clear p{font-size:32px;margin:8px}
   #clear button{font-size:32px;padding:16px 44px;border:0;border-radius:40px;background:#ff7043;color:#fff;margin:12px}
+  #ready{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;display:none;background:#000b;color:#fff;border-radius:24px;padding:20px 32px;text-align:center}
+  #ready p{font-size:28px;margin:0 0 8px}
+  #ready button{font-size:40px;padding:18px 60px;border:0;border-radius:50px;background:#43a047;color:#fff}
   #ver{position:fixed;bottom:4px;left:8px;color:#fff8;font-size:11px;z-index:3}
   #calib{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:#000c;color:#fff;border-radius:16px;padding:14px 20px;display:none;text-align:center;font-size:18px;max-width:70%}
   #calib button{font-size:16px;padding:8px 14px;margin:8px 4px 0;border:0;border-radius:20px}
@@ -40,15 +43,23 @@
 <div id="score">0</div>
 <div id="timer">0:00.0</div>
 <div id="clear"><h2>🎉 ゴール！</h2><p id="clearTime"></p><p id="clearBest"></p><div><button id="again">もう一度</button></div></div>
-<div id="ver">ふうせんリハ v1.9</div>
+<div id="ready"><p id="readyMsg"></p><button id="startBtn">スタート</button></div>
+<div id="ver">ふうせんリハ v2.0</div>
 <button id="gear" aria-label="設定">⚙</button>
 <div id="panel">
   <label>風船が出る場所
     <select id="area"><option value="all" selected>画面全体</option><option value="bottom">下半分だけ</option><option value="top">上半分だけ</option><option value="left">左半分だけ</option><option value="right">右半分だけ</option></select>
   </label>
-  <label>ゴール(割る数)
-    <select id="goal"><option value="0" selected>なし(ずっと遊ぶ)</option><option value="5">5こ</option><option value="10">10こ</option><option value="20">20こ</option><option value="30">30こ</option><option value="50">50こ</option></select>
+  <label>ゲーム
+    <select id="game"><option value="balloon" selected>ふうせん</option><option value="num">かず(1から順番に)</option></select>
   </label>
+  <div id="goalRow"><label>ゴール(割る数)
+    <select id="goal"><option value="0" selected>なし(ずっと遊ぶ)</option><option value="5">5こ</option><option value="10">10こ</option><option value="20">20こ</option><option value="30">30こ</option><option value="50">50こ</option><option value="100">100こ</option></select>
+  </label></div>
+  <div id="numRow" style="display:none"><label>数字の数
+    <select id="numcount"><option value="3">1〜3</option><option value="5">1〜5</option><option value="10" selected>1〜10</option><option value="15">1〜15</option><option value="20">1〜20</option><option value="30">1〜30</option></select>
+  </label>
+  <label><input type="checkbox" id="hint" checked> つぎの数字に印をつける(ヒント)</label></div>
   <label>ふうせんの大きさ <span id="vSize"></span></label><input type="range" id="size" min="8" max="30" value="18">
   <label>同時に出る数 <span id="vNum"></span></label><input type="range" id="num" min="1" max="5" value="2">
   <label>反応しやすさ(右ほど敏感) <span id="vSens"></span></label><input type="range" id="sens" min="1" max="10" value="6">
@@ -65,7 +76,7 @@
   <label>ちがう音が鳴る頻度
     <select id="rare"><option value="0">なし(いつも同じ音)</option><option value="0.1">たまに</option><option value="0.25" selected>ときどき</option><option value="0.5">よく</option><option value="1">毎回ちがう音</option></select>
   </label>
-  <button id="reset">スコアをリセット</button>
+  <button id="reset">最初からやり直す</button>
   <button id="recal" style="display:none">位置合わせをやり直す</button>
   <button id="home">最初の画面に戻る</button>
 </div>
@@ -80,6 +91,10 @@
     <label><input type="radio" name="mode" value="mirror" checked>鏡モード(座ったまま、画面の自分を見て遊ぶ)</label>
     <label><input type="radio" name="mode" value="touch">タッチモード(スクリーンの風船を手でさわる)</label>
   </div>
+  <div class="opt"><b>ゲーム</b>
+    <label><input type="radio" name="gameR" value="balloon" checked>ふうせん(いろいろなものを割る)</label>
+    <label><input type="radio" name="gameR" value="num">かず(1から順番に数字をさわる)</label>
+  </div>
   <div class="opt"><b>カメラ</b>
     <label><input type="radio" name="cam" value="user" checked>画面側のカメラ</label>
     <label><input type="radio" name="cam" value="environment">背面のカメラ</label>
@@ -91,7 +106,7 @@
 <script>
 (function(){
 "use strict";
-const VERSION="1.9";
+const VERSION="2.0";
 const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
 const video=document.createElement("video"); video.playsInline=true; video.muted=true;
 video.setAttribute("playsinline","");
@@ -105,18 +120,29 @@ let mode="mirror", facing="user", mirrorView=true;
 let W=0,H=0, running=false, audio=null, stream=null;
 let balloons=[], particles=[], score=0, spawnQueue=[];
 let startTime=null, cleared=false, clearMs=0;   // v1.9: タイム計測
+let phase="play", cdEnd=0, lastCd=-1, nextNum=1;  // v2.0: phase = ready(スタート待ち)/count(3,2,1)/play/clear
 function goal(){ return parseInt($("goal").value,10); }
+function game(){ return $("game").value; }
+function target(){ return game()==="num"?parseInt($("numcount").value,10):goal(); }
+function timed(){ return game()==="num" || goal()>0; }
 function fmtTime(ms){ const s=ms/1000, m=Math.floor(s/60); return m+":"+(s-m*60).toFixed(1).padStart(4,"0"); }
 function updHud(){
-  const g=goal();
-  $("score").textContent=g>0?(score+" / "+g):String(score);
-  $("timer").style.display=g>0?"block":"none";
+  $("score").textContent=timed()?(score+" / "+target()):String(score);
+  $("timer").style.display=timed()?"block":"none";
+  $("goalRow").style.display=game()==="num"?"none":"block";
+  $("numRow").style.display=game()==="num"?"block":"none";
 }
-function bestKey(){ return "fusenrehab_best_"+goal(); }
+function bestKey(){ return game()==="num"?"fusenrehab_best_num_"+target():"fusenrehab_best_"+goal(); }
 function restartGame(){
-  score=0; cleared=false; startTime=null; balloons=[]; spawnQueue=[];
+  score=0; cleared=false; startTime=null; balloons=[]; spawnQueue=[]; nextNum=1;
   $("clear").style.display="none"; $("timer").textContent="0:00.0"; updHud();
   if(mode==="touch") suppressUntil=performance.now()+800;
+  phase=timed()?"ready":"play";   // ゴール・タイムは「スタート」を押してから
+  showReady();
+}
+function showReady(){
+  $("readyMsg").textContent=game()==="num"?("1から"+target()+"まで じゅんばんに さわろう"):(goal()+"こ わったら ゴール");
+  $("ready").style.display=(phase==="ready" && !calibrating)?"block":"none";
 }
 // v1.9: 風船が出る範囲(画面全体/半分)
 function region(){
@@ -142,6 +168,7 @@ function resize(){
   GM=makeGrid(80,Math.max(20,Math.min(200,Math.round(80*H/W))));
   balloons=[]; spawnQueue=[]; particles=[];
   if(calibrating){ calibPts=[]; calibMsg(); }   // 位置合わせ中に回転したら最初から
+  if(running && game()==="num" && phase==="play") layoutNumbers(performance.now());   // 残りの数字を並べ直す
 }
 addEventListener("resize",resize);
 resize();
@@ -164,10 +191,13 @@ $("gear").onclick=()=>{ $("panel").style.display=panelOpen()?"none":"block"; };
 addEventListener("keydown",e=>{ if(e.key==="Escape") $("panel").style.display="none"; });
 $("reset").onclick=()=>{ restartGame(); };
 $("goal").addEventListener("change",()=>{ restartGame(); });
-$("area").addEventListener("change",()=>{ balloons=[]; spawnQueue=[]; });
+$("game").addEventListener("change",()=>{ restartGame(); });
+$("numcount").addEventListener("change",()=>{ restartGame(); });
+$("area").addEventListener("change",()=>{ balloons=[]; spawnQueue=[]; if(game()==="num" && phase==="play") layoutNumbers(performance.now()); });
+$("startBtn").onclick=e=>{ e.stopPropagation(); phase="count"; cdEnd=performance.now()+3000; lastCd=-1; $("ready").style.display="none"; };
 $("again").onclick=()=>{ restartGame(); };
 $("recal").onclick=()=>{ $("panel").style.display="none"; startCalib(); };
-$("home").onclick=()=>{ running=false; calibrating=false; stopCam(); $("panel").style.display="none"; $("calib").style.display="none"; $("start").style.display="flex"; };
+$("home").onclick=()=>{ running=false; cancelAnimationFrame(rafId); calibrating=false; stopCam(); $("panel").style.display="none"; $("calib").style.display="none"; $("ready").style.display="none"; $("clear").style.display="none"; $("start").style.display="flex"; };
 
 // ---- 音 ----
 let master=null;   // v1.8: 音が重なっても割れないようにコンプレッサーを通す
@@ -238,7 +268,8 @@ function radius(){
 // v1.8: 風船以外に出てくるもの(e=絵文字, snd=鳴き声, fx=専用の演出)
 const OBJS=[
   {e:"🐱",snd:"cat",fx:"paw"},{e:"🐶",snd:"dog",fx:"paw"},{e:"🐸",snd:"frog",fx:"bubbles"},{e:"🐤",snd:"bird",fx:"notes"},
-  {e:"🐟",fx:"bubbles"},{e:"🍎",fx:"hearts"},{e:"🍓",fx:"hearts"},{e:"⭐",fx:"stars"},{e:"🚗",fx:"firework"},{e:"🍩",fx:"confetti"}
+  {e:"🐟",fx:"bubbles"},{e:"🍎",fx:"hearts"},{e:"🍓",fx:"hearts"},{e:"⭐",fx:"stars"},{e:"🚗",fx:"firework"},{e:"🍩",fx:"confetti"},
+  {e:"🌻",fx:"flowers"},{e:"🌷",fx:"flowers"}
 ];
 let lastObj=-1;
 function pickObj(){
@@ -266,18 +297,54 @@ function pop(b,t){
   // 演出: 専用の演出があれば半分の確率でそれ、残りはランダム
   const fx=(b.o && Math.random()<0.5)?b.o.fx:FX_LIST[Math.floor(Math.random()*FX_LIST.length)];
   makeFx(fx,b.x,b.y,b.r);
-  score++; updHud();
-  if(goal()>0 && score>=goal() && !cleared){ reachGoal(t,b); return; }
-  if(b.o && b.o.snd && $("animalsnd").checked && $("sound").checked && audio){
+  score++; if(b.n) nextNum=b.n+1; updHud();
+  if(timed() && score>=target() && phase==="play"){ reachGoal(t,b); return; }
+  if(b.n){ numTone(b.n); }
+  else if(b.o && b.o.snd && $("animalsnd").checked && $("sound").checked && audio){
     if(audio.state==="suspended") audio.resume().catch(()=>{});
     ANIMAL[b.o.snd](audio.currentTime+0.01);
   }else beep();
   // タッチモードは紙吹雪をカメラが「動き」と誤認しないよう、しばらく判定を止める
-  if(mode==="touch") suppressUntil=t+900;
+  if(mode==="touch") suppressUntil=t+(game()==="num"?600:900);
+}
+// v2.0: 数字の音(ドレミ…と上がっていく)
+function numTone(n){
+  if(!$("sound").checked||!audio) return;
+  if(audio.state==="suspended") audio.resume().catch(()=>{});
+  const sc=[523,587,659,698,784,880,988], f=sc[(n-1)%7]*Math.pow(2,Math.min(1,Math.floor((n-1)/7)));
+  const t=audio.currentTime+0.01; tone(f,t,0.35,"sine",0.25); tone(f*2,t,0.15,"triangle",0.06);
+}
+function sfx(f,dur){ if($("sound").checked && audio){ tone(f,audio.currentTime+0.01,dur,"sine",0.2); } }
+// v2.0: 数字を重ならないように並べる(nextNum〜最後まで)
+function layoutNumbers(t){
+  const N=target(), R=region(), rw=R[2]-R[0], rh=R[3]-R[1];
+  const mg=mode==="touch"?Math.min(W,H)*0.04:0;
+  const list=[]; for(let n=nextNum;n<=N;n++) list.push(n);
+  let r=Math.min(radius(), Math.sqrt(rw*rh/Math.max(1,list.length))*0.42);
+  const mk=(x,y,n,r)=>({x:x,y:y,r:r,c:COLORS[(n-1)%COLORS.length],n:n,hit:0,ph:0,born:t});
+  for(let att=0;att<8;att++){
+    const arr=[]; let ok=true;
+    for(const n of list){
+      let placed=false;
+      for(let k=0;k<200;k++){
+        const x=R[0]+mg+r+Math.random()*Math.max(0,rw-2*r-2*mg), y=R[1]+mg+r+Math.random()*Math.max(0,rh-2*r-2*mg);
+        if(arr.every(b=>Math.hypot(b.x-x,b.y-y)>r*2.15)){ arr.push(mk(x,y,n,r)); placed=true; break; }
+      }
+      if(!placed){ ok=false; break; }
+    }
+    if(ok){ balloons=arr; return; }
+    r*=0.88;
+  }
+  // それでも置けない場合はマス目に並べる(必ず全部置ける)
+  const cols=Math.ceil(Math.sqrt(list.length*rw/rh)), rows=Math.ceil(list.length/cols);
+  const cw=(rw-2*mg)/cols, ch=(rh-2*mg)/rows; r=Math.min(cw,ch)*0.42;
+  const cells=[]; for(let i=0;i<cols*rows;i++) cells.push(i);
+  cells.sort(()=>Math.random()-0.5);
+  balloons=list.map((n,i)=>mk(R[0]+mg+(cells[i]%cols+0.5)*cw, R[1]+mg+(Math.floor(cells[i]/cols)+0.5)*ch, n, r));
 }
 // ---- v1.9: ゴール ----
 function reachGoal(t,b){
-  cleared=true; clearMs=startTime==null?0:t-startTime;
+  phase="clear"; cleared=true; clearMs=startTime==null?0:t-startTime;
   balloons=[]; spawnQueue=[];
   for(let i=0;i<4;i++) makeFx("firework",W*(0.2+0.2*i),H*(0.3+0.15*(i%2)),Math.min(W,H)*0.2);
   makeFx("confetti",b.x,b.y,b.r);
@@ -285,22 +352,22 @@ function reachGoal(t,b){
   let best=null; try{ best=parseFloat(localStorage.getItem(bestKey())); }catch(e){}
   const isBest=!(best>0) || clearMs<best;
   if(isBest){ try{ localStorage.setItem(bestKey(),String(clearMs)); }catch(e){} }
-  $("clearTime").textContent=goal()+"こ　タイム "+fmtTime(clearMs);
+  $("clearTime").textContent=(game()==="num"?("1〜"+target()+" ぜんぶ できた！　"):(goal()+"こ　"))+"タイム "+fmtTime(clearMs);
   $("clearBest").textContent=isBest?"🏆 新記録！":"ベスト "+fmtTime(best);
   $("timer").textContent=fmtTime(clearMs);
   $("clear").style.display="flex";
 }
 // ---- v1.8: 割れたときの演出 ----
-const FX_LIST=["confetti","stars","hearts","notes","firework","bubbles"];
+const FX_LIST=["confetti","stars","hearts","notes","firework","bubbles","flowers"];
 const rc=()=>COLORS[Math.floor(Math.random()*COLORS.length)];
 function makeFx(fx,x,y,r){
   const sz=Math.max(18,r*0.35);
   if(fx==="confetti"){
     for(let i=0;i<28;i++){ const a=Math.random()*6.28, s=2+Math.random()*7;
       particles.push({k:"rect",x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,g:0.25,life:1,c:rc()}); }
-  }else if(fx==="stars"||fx==="hearts"||fx==="notes"||fx==="paw"){
-    const ch={stars:["★","☆"],hearts:["♥"],notes:["♪","♫"],paw:["🐾"]}[fx];
-    const col={stars:"#ffeb3b",hearts:"#ff4081",notes:null,paw:null}[fx];
+  }else if(fx==="stars"||fx==="hearts"||fx==="notes"||fx==="paw"||fx==="flowers"){
+    const ch={stars:["★","☆"],hearts:["♥"],notes:["♪","♫"],paw:["🐾"],flowers:["✿","❀"]}[fx];
+    const col={stars:"#ffeb3b",hearts:"#ff4081",notes:null,paw:null,flowers:null}[fx];
     for(let i=0;i<14;i++){ const a=Math.random()*6.28, s=2+Math.random()*5;
       particles.push({k:"txt",t:ch[i%ch.length],x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,g:fx==="notes"?-0.05:0.15,life:1,c:col||rc(),sz:sz*(0.8+Math.random()*0.6)}); }
   }else if(fx==="firework"){
@@ -327,9 +394,22 @@ function drawParticles(k){
   ctx.globalAlpha=1;
 }
 
-function bobY(b,t){ return mode==="touch"?b.y:b.y+Math.sin(t/600+b.ph)*b.r*0.08; } // タッチモードは揺らさない
+function bobY(b,t){ return (mode==="touch"||b.n)?b.y:b.y+Math.sin(t/600+b.ph)*b.r*0.08; } // タッチモードは揺らさない
 function drawBalloon(b,t){
   const yy=bobY(b,t);
+  if(b.n){   // v2.0: 数字
+    ctx.fillStyle=b.c; ctx.beginPath(); ctx.arc(b.x,yy,b.r,0,6.283); ctx.fill();
+    if(b.n===nextNum && $("hint").checked){
+      // 鏡モードは点滅、タッチモードは点滅させない(カメラが動きと間違えるため)
+      ctx.strokeStyle="#fff"; ctx.lineWidth=mode==="mirror"?7+4*Math.sin(t/150):8;
+      ctx.beginPath(); ctx.arc(b.x,yy,b.r+6,0,6.283); ctx.stroke();
+    }
+    if(b.hit>0 && mode==="mirror"){ ctx.strokeStyle="#ffeb3b"; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(b.x,yy,b.r,0,6.283); ctx.stroke(); }
+    ctx.font="bold "+Math.round(b.r*1.1)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,0.45)"; ctx.strokeText(String(b.n),b.x,yy+b.r*0.05);
+    ctx.fillStyle="#fff"; ctx.fillText(String(b.n),b.x,yy+b.r*0.05);
+    return;
+  }
   if(b.o){   // 風船以外のもの
     ctx.font=Math.round(b.r*1.7)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.fillText(b.o.e,b.x,yy);
@@ -372,7 +452,10 @@ function judge(b,t,dt,ratio){
 }
 function checkHits(t,dt){
   for(let i=balloons.length-1;i>=0;i--){
-    const b=balloons[i], by=bobY(b,t), rx=b.r*0.85;
+    const b=balloons[i];
+    if(!b) continue;
+    if(b.n && b.n!==nextNum) continue;   // 数字モードは「つぎの数字」だけ判定
+    const by=bobY(b,t), rx=b.r*(b.n?1:0.85);
     let tot=0,mv=0;
     if(mode==="mirror"){
       const sx=GM.w/W, sy=GM.h/H;
@@ -393,7 +476,13 @@ function checkHits(t,dt){
         tot++; mv+=GT.mot[gy*GT.w+gx];
       }
     }
-    if(judge(b,t,dt,tot>0?mv/tot:0)){ pop(b,t); balloons.splice(i,1); spawnQueue.push(t+num("wait")*1000); }
+    if(judge(b,t,dt,tot>0?mv/tot:0)){
+      pop(b,t);
+      if(phase!=="play") break;   // v2.0: ゴールで風船を消した後に続けて調べてフリーズしていた不具合を修正
+      const j=balloons.indexOf(b); if(j>=0) balloons.splice(j,1);
+      if(b.n) break;              // 数字は1フレームに1つだけ
+      spawnQueue.push(t+num("wait")*1000);
+    }
   }
 }
 
@@ -433,13 +522,13 @@ function calibMsg(){
   $("calibMsg").innerHTML="カメラ映像の中に写っている<br><b style='color:"+MARK_COLORS[calibPts.length]+"'>"+names[calibPts.length]+"</b> の丸をタップ<br><small>("+(calibPts.length+1)+"/4)　※iPadは画面の回転ロックをオンにしておくと安心です</small>";
 }
 function startCalib(){
-  calibrating=true; calibPts=[]; balloons=[]; spawnQueue=[]; particles=[];
+  calibrating=true; calibPts=[]; balloons=[]; spawnQueue=[]; particles=[]; $("ready").style.display="none";
   $("calibLast").style.display=loadCalib()?"inline-block":"none";
   $("calib").style.display="block"; calibMsg();
 }
 function finishCalib(h){
-  Hm=h; calibrating=false; $("calib").style.display="none"; startTime=null;
-  GT.prev=null; GT.mot.fill(0); suppressUntil=performance.now()+800;
+  Hm=h; calibrating=false; $("calib").style.display="none";
+  GT.prev=null; GT.mot.fill(0); restartGame(); suppressUntil=performance.now()+800;
 }
 $("calibRedo").onclick=e=>{ e.stopPropagation(); calibPts=[]; calibMsg(); };
 $("calibLast").onclick=e=>{ e.stopPropagation(); const h=loadCalib(); if(h) finishCalib(h); };
@@ -489,11 +578,17 @@ function refill(t){
 }
 
 // ---- メインループ ----
+let rafId=0;
 function loop(t){
   if(!running) return;
+  try{ frame(t); }catch(e){ console.error(e); }   // v2.0: 万一エラーが起きても画面を止めない
+  rafId=requestAnimationFrame(loop);
+}
+function startLoop(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(loop); }   // v2.0: ループが二重に動かないように
+function frame(t){
   const dt=Math.min(100,lastT?t-lastT:16.7); lastT=t;
   const ready=video.readyState>=2 && video.videoWidth>0;
-  if(calibrating){ if(ready) drawCalib(); requestAnimationFrame(loop); return; }
+  if(calibrating){ if(ready) drawCalib(); return; }
   ctx.fillStyle="#222"; ctx.fillRect(0,0,W,H);
   if(ready){
     if(mode==="mirror" && $("showcam").checked){
@@ -503,7 +598,7 @@ function loop(t){
     }
     if(detect()){
       // タッチモードは設定パネル表示中・紙吹雪中は判定しない
-      if(!cleared && !(mode==="touch" && (t<suppressUntil || panelOpen()))) checkHits(t,Math.min(200,lastDetT?t-lastDetT:33));
+      if(phase==="play" && !(mode==="touch" && (t<suppressUntil || panelOpen()))) checkHits(t,Math.min(200,lastDetT?t-lastDetT:33));
       lastDetT=t;
     }
     if(mode==="mirror" && $("showmotion").checked){
@@ -511,10 +606,14 @@ function loop(t){
       const cw=W/GM.w, ch=H/GM.h;
       for(let y=0;y<GM.h;y++)for(let x=0;x<GM.w;x++) if(GM.mot[y*GM.w+x]) ctx.fillRect(x*cw,y*ch,cw+1,ch+1);
     }
-    if(!cleared){
-      if(startTime==null) startTime=t;   // 遊び始め(位置合わせ後)から計測
-      refill(t);
-      if(goal()>0) $("timer").textContent=fmtTime(t-startTime);
+    if(phase==="count" && t>=cdEnd){   // 3,2,1 が終わったらスタート
+      phase="play"; startTime=t; lastSpawnAt=-1e9;
+      if(game()==="num") layoutNumbers(t);
+    }
+    if(phase==="play"){
+      if(startTime==null) startTime=t;
+      if(game()==="balloon") refill(t);
+      if(timed()) $("timer").textContent=fmtTime(t-startTime);
     }
   }
   // 範囲外を暗くする(風船が出ない場所)
@@ -529,7 +628,15 @@ function loop(t){
   balloons.forEach(b=>drawBalloon(b,t));
   const k=dt/16.7;
   drawParticles(k);
-  requestAnimationFrame(loop);
+  if(phase==="count"){   // カウントダウン表示
+    const n=Math.ceil((cdEnd-t)/1000);
+    if(n!==lastCd){ lastCd=n; sfx(n>0?660:1320,n>0?0.15:0.4); }
+    if(n>0){
+      ctx.font="bold "+Math.round(Math.min(W,H)*0.4)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.lineWidth=10; ctx.strokeStyle="rgba(0,0,0,0.5)"; ctx.strokeText(String(n),W/2,H/2);
+      ctx.fillStyle="#fff"; ctx.fillText(String(n),W/2,H/2);
+    }
+  }
 }
 
 // ---- 開始・停止 ----
@@ -568,10 +675,10 @@ $("go").onclick=async()=>{
     GM.prev=null; balloons=[]; spawnQueue=[]; particles=[]; lastT=0; lastDetT=0;
     $("mirrorOpts").style.display=mode==="mirror"?"block":"none";
     $("recal").style.display=mode==="touch"?"inline-block":"none";
-    restartGame();
+    $("game").value=document.querySelector("input[name=gameR]:checked").value;
     $("start").style.display="none"; running=true;
-    if(mode==="touch") startCalib();
-    requestAnimationFrame(loop);
+    if(mode==="touch") startCalib(); else restartGame();
+    startLoop();
   }catch(e){
     stopCam();
     const n=e&&e.name;
