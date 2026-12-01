@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>ふうせんリハ v2.1</title>
-<!-- ふうせんリハ バージョン 2.1 (2026-12-01) 外部通信なし(映像は端末内のみで処理) / 鏡モード + タッチモード / たまに違う音 -->
+<title>ふうせんリハ v2.2</title>
+<!-- ふうせんリハ バージョン 2.2 (2026-12-01) 外部通信なし(映像は端末内のみで処理) / 鏡モード + タッチモード / たまに違う音 -->
 <style>
   html,body{margin:0;height:100%;background:#111;font-family:sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
   canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -44,7 +44,7 @@
 <div id="timer">0:00.0</div>
 <div id="clear"><h2>🎉 ゴール！</h2><p id="clearTime"></p><p id="clearBest"></p><div><button id="again">もう一度</button></div></div>
 <div id="ready"><p id="readyMsg"></p><button id="startBtn">スタート</button></div>
-<div id="ver">ふうせんリハ v2.1</div>
+<div id="ver">ふうせんリハ v2.2</div>
 <button id="gear" aria-label="設定">⚙</button>
 <div id="panel">
   <label>風船が出る場所
@@ -116,7 +116,7 @@
 <script>
 (function(){
 "use strict";
-const VERSION="2.1";
+const VERSION="2.2";
 const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
 const video=document.createElement("video"); video.playsInline=true; video.muted=true;
 video.setAttribute("playsinline","");
@@ -295,11 +295,36 @@ const OBJS=[
   {e:"🐟",fx:"bubbles"},{e:"🍎",fx:"hearts"},{e:"🍓",fx:"hearts"},{e:"⭐",fx:"stars"},{e:"🚗",fx:"firework"},{e:"🍩",fx:"confetti"},
   {e:"🌻",fx:"flowers"},{e:"🌷",fx:"flowers"}
 ];
-let lastObj=-1;
+let lastObj=null;
+// ---- v2.2: 絵文字を画像として用意 ----
+// iPadのSafariは、絵文字をカラーで描けず塗りつぶしの「影」になることがある。
+// 別の小さな画面に描いてみて、カラーで描けたことを確かめてから使う。
+const EMO={}, EMO_PX=160, EMO_BOX=200;
+function prepEmoji(e){
+  let o=EMO[e];
+  if(!o){ const c=document.createElement("canvas"); c.width=c.height=EMO_BOX; o=EMO[e]={c:c,ok:false,last:-1e9}; }
+  if(o.ok) return o;
+  const now=performance.now(); if(now-o.last<300) return o; o.last=now;
+  const x=o.c.getContext("2d",{willReadFrequently:true});
+  x.clearRect(0,0,EMO_BOX,EMO_BOX);
+  x.font=EMO_PX+"px sans-serif"; x.textAlign="center"; x.textBaseline="middle";
+  x.fillStyle="#ff00ff";   // 影になった場合はこの色(マゼンタ)一色になる
+  x.fillText(e,EMO_BOX/2,EMO_BOX/2);
+  const d=x.getImageData(0,0,EMO_BOX,EMO_BOX).data; let opaque=0, other=0;
+  for(let i=0;i<d.length;i+=16){ if(d[i+3]>200){ opaque++; if(!(d[i]>200 && d[i+1]<80 && d[i+2]>200)) other++; } }
+  o.ok=opaque>50 && other>opaque*0.3;   // マゼンタ以外の色が十分あればカラーで描けている
+  return o;
+}
+function emoOk(e){ return prepEmoji(e).ok; }
+const EMO_ALL=OBJS.map(o=>o.e).concat(["🐾"]);
+const emoTimer=setInterval(()=>{ if(EMO_ALL.map(emoOk).every(Boolean)) clearInterval(emoTimer); },300);   // 起動直後から準備
+setTimeout(()=>clearInterval(emoTimer),60000);
 function pickObj(){
   if(Math.random()>=num("objrate")) return null;
-  let k; do{ k=Math.floor(Math.random()*OBJS.length); }while(k===lastObj && OBJS.length>1);
-  lastObj=k; return OBJS[k];
+  const ready=OBJS.filter(o=>emoOk(o.e));   // まだ準備できていない絵文字は出さない(その間は風船)
+  if(ready.length===0) return null;
+  let o; do{ o=ready[Math.floor(Math.random()*ready.length)]; }while(o===lastObj && ready.length>1);
+  lastObj=o; return o;
 }
 function spawn(t){
   const r=radius();
@@ -319,7 +344,8 @@ function spawn(t){
 }
 function pop(b,t){
   // 演出: 専用の演出があれば半分の確率でそれ、残りはランダム
-  const fx=(b.o && Math.random()<0.5)?b.o.fx:FX_LIST[Math.floor(Math.random()*FX_LIST.length)];
+  let fx=(b.o && Math.random()<0.5)?b.o.fx:FX_LIST[Math.floor(Math.random()*FX_LIST.length)];
+  if(fx==="paw" && !emoOk("🐾")) fx="stars";   // 足あと絵文字の準備ができていなければ星に
   makeFx(fx,b.x,b.y,b.r);
   score++; if(b.n) nextNum=b.n+1; updHud();
   if(timed() && score>=target() && phase==="play"){ reachGoal(t,b); return; }
@@ -410,6 +436,7 @@ function drawParticles(k){
     p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=p.g*k; p.life-=0.02*k;
     ctx.globalAlpha=Math.max(0,p.life);
     if(p.k==="rect"){ ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,10,10); }
+    else if(p.k==="txt" && p.t==="🐾" && emoOk("🐾")){ const z=p.sz*EMO_BOX/EMO_PX; ctx.drawImage(EMO["🐾"].c,p.x-z/2,p.y-z/2,z,z); }
     else if(p.k==="txt"){ ctx.fillStyle=p.c; ctx.font=Math.round(p.sz)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(p.t,p.x,p.y); }
     else if(p.k==="ring"){ p.rad+=p.vr*k; ctx.strokeStyle=p.c; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(p.x,p.y,p.rad,0,6.283); ctx.stroke(); }
     else if(p.k==="dot"){ ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,p.sz,0,6.283); ctx.fill(); }
@@ -434,9 +461,9 @@ function drawBalloon(b,t){
     ctx.fillStyle="#fff"; ctx.fillText(lab(b.n),b.x,yy+b.r*0.05);
     return;
   }
-  if(b.o){   // 風船以外のもの
-    ctx.font=Math.round(b.r*1.7)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillText(b.o.e,b.x,yy);
+  if(b.o && emoOk(b.o.e)){   // 風船以外のもの(用意した画像で描く)
+    const sz=b.r*1.7*EMO_BOX/EMO_PX;
+    ctx.drawImage(EMO[b.o.e].c,b.x-sz/2,yy-sz/2,sz,sz);
     if(b.hit>0 && mode==="mirror"){ ctx.strokeStyle="#fff"; ctx.lineWidth=6; ctx.beginPath(); ctx.ellipse(b.x,yy,b.r*0.85,b.r,0,0,6.283); ctx.stroke(); }
     return;
   }
